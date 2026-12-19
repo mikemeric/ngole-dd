@@ -1,6 +1,6 @@
 // Ngolè 3D : interface, missions, instruments, carnet, dossier.
 import { Scene3D, fr, T } from './scene/scene.js';
-import { VERSION, LETTRE, TEMOINS, H, varianteDe, MOIS, SAISON, PROFIL_CSI, PROFIL_ATELIER, POSTES, USAGES, inRange } from './case/data.js';
+import { VERSION, LETTRE, TEMOINS, H, varianteDe, MOIS, SAISON, PROFIL_CSI, PROFIL_ATELIER, POSTES, USAGES, inRange, hv } from './case/data.js';
 import { itemsOf, seanceScore, allSeances, itemScore, PAIRES } from './case/items.js';
 import { simulateYear, DERATE_V5 } from './case/simulate.js';
 import * as Store from './core/store.js';
@@ -9,7 +9,9 @@ import { SEANCES } from './missions.js';
 import { reportHTML } from './ui/report.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-let S = Store.load();
+const PRES = sessionStorage.getItem('ngole-dd.pres') === '1'; // mode présentation : rien n'est enregistré ni noté
+let S = PRES ? { ...Store.blank(), team: { nom: 'Présentation', groupe: '', membres: [] } } : Store.load();
+if (PRES) document.body.classList.add('pres');
 let tab = 'mission', tool = null, toolPts = [], sim = null;
 const QKEY = 'ngole-dd.quality';
 const qPref = localStorage.getItem(QKEY) || 'auto';
@@ -31,7 +33,7 @@ scene.on('fps', (v) => {
   if (highN >= 4 && i < 1) { highN = 0; scene.applyQuality(order[i + 1]); scene.build(); applySceneState(); }
 });
 
-function persist() { Store.save(S); }
+function persist() { if (!PRES) Store.save(S); }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
 function modal(html, onReady) { $('#modal-body').innerHTML = html; $('#modal').classList.remove('hidden'); onReady && onReady($('#modal-body')); $('#modal-body [data-close]')?.addEventListener('click', closeModal); }
 function closeModal() { $('#modal').classList.add('hidden'); }
@@ -41,11 +43,11 @@ function addCarnet(e) { S.carnet.push({ ...e, s: S.cur, at: new Date().toISOStri
 function renderNav() {
   $('#seances').innerHTML = SEANCES.map((x) => { const sc = x.n ? seanceScore(S, x.n) : null; const ok = sc && sc.done === sc.n; return `<button class="sea ${S.cur === x.n ? 'on' : ''}" data-s="${x.n}" title="${esc(x.titre)}">${x.n ? 'S' + x.n : '⌂'}${ok ? ' <span class="ok">✓</span>' : ''}<small>${esc(x.court)}</small></button>`; }).join('');
   $('#seances').querySelectorAll('.sea').forEach((b) => b.addEventListener('click', () => go(+b.dataset.s)));
-  $('#team-chip').textContent = S.team ? `${S.team.nom} · ${Store.mats(S).join(', ')}` : '';
+  $('#team-chip').textContent = PRES ? 'Mode présentation · rien n\u2019est enregistré' : S.team ? `${S.team.nom} · ${Store.mats(S).join(', ')}` : '';
 }
 function go(n) { S.cur = n; persist(); tool = null; toolPts = []; scene.clearTools(); renderNav(); renderHUD(); applySceneState(true); tab = 'mission'; renderTabs(); renderPanel(); $('#panel-body').scrollTop = 0; }
 function renderTabs() {
-  const tabs = [['mission', 'Mission'], ['carnet', 'Carnet'], ['dossier', 'Dossier']];
+  const tabs = PRES ? [['mission', 'Mission'], ['carnet', 'Carnet']] : [['mission', 'Mission'], ['carnet', 'Carnet'], ['dossier', 'Dossier']];
   $('#panel-tabs').innerHTML = tabs.map(([k, t]) => `<button role="tab" class="${tab === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('');
   $('#panel-tabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t; renderTabs(); renderPanel(); }));
 }
@@ -74,8 +76,9 @@ const TOOLS = {
   pente: ['◺ Pente', 'Touchez deux points : haut puis bas.'],
   emprise: ['▭ Emprise', 'Touchez le centre voulu : une emprise de 22 × 22,5 m (500 m²) s\u2019y dessine.'],
 };
+const ALL_OUTILS = [...new Set(SEANCES.flatMap((x) => x.outils || []))];
 function renderHUD() {
-  const m = SEANCES[S.cur], o = m.outils; let h = '';
+  const m = SEANCES[S.cur], o = PRES ? ALL_OUTILS : m.outils; let h = '';
   if (o.includes('vues')) h += `<div class="hud-grp">${[['ensemble', 'Vue d\u2019ensemble'], ['A', 'Site A'], ['B', 'Site B'], ['village', 'Village']].map(([k, t]) => `<button class="hud-btn" data-v="${k}">${t}</button>`).join('')}<button class="hud-btn ${S.choices.labels !== false ? 'on' : ''}" data-x="labels" title="Étiquettes">Aa</button></div>`;
   const tl = Object.keys(TOOLS).filter((k) => o.includes(k));
   if (tl.length) h += `<div class="hud-grp">${tl.map((k) => `<button class="hud-btn ${tool === k ? 'on' : ''}" data-tool="${k}">${TOOLS[k][0]}</button>`).join('')}<button class="hud-btn" data-x="effacer" title="Effacer les tracés">✕</button></div>`;
@@ -182,8 +185,9 @@ function renderPanel() {
   const m = SEANCES[S.cur];
   if (S.cur === 0) return renderAccueil(b);
   const sc = seanceScore(S, S.cur);
-  b.insertAdjacentHTML('beforeend', `<div class="kicker">Séquence ${m.n} sur 8 · ${esc(m.duree)}</div><h2>${esc(m.titre)}</h2><p class="lead"><b>Question clé :</b> ${esc(m.q)}</p><div class="box sun"><b>Pièce du dossier :</b> ${esc(m.livrable)}</div><p>${esc(m.intro)}</p><div class="small">Progression : ${sc.done}/${sc.n} questions · note indicative ${fr(sc.note)}/20${sc.graves.length ? ` · <span class="warn">${sc.graves.length} erreur(s) grave(s)</span>` : ''}</div>`);
-  if (m.sim) b.appendChild(simPanel());
+  b.insertAdjacentHTML('beforeend', `<div class="kicker">Séquence ${m.n} sur 8 · ${esc(m.duree)}</div><h2>${esc(m.titre)}</h2><p class="lead"><b>Question clé :</b> ${esc(m.q)}</p><div class="box sun"><b>Pièce du dossier :</b> ${esc(m.livrable)}</div><p>${esc(m.intro)}</p><div class="small" ${PRES ? 'hidden' : ''}>Progression : ${sc.done}/${sc.n} questions · note indicative ${fr(sc.note)}/20${sc.graves.length ? ` · <span class="warn">${sc.graves.length} erreur(s) grave(s)</span>` : ''}</div>`);
+  if (m.sim || PRES) b.appendChild(simPanel());
+  if (PRES) { b.insertAdjacentHTML('beforeend', presQuestions(S.cur)); return; }
   const its = itemsOf(S.cur), steps = [...new Set(its.map((i) => i.step))];
   const openStep = steps.find((st) => its.some((i) => i.step === st && !itemScore(i, S.ans[i.id]).done)) || steps[0];
   for (const st of steps) {
@@ -195,6 +199,10 @@ function renderPanel() {
   }
   if (S.cur === 8) b.appendChild(variantesPanel());
   b.insertAdjacentHTML('beforeend', `<div class="box leaf small">En fin de séance, exportez votre dossier (onglet Dossier) et remettez le fichier .json à l\u2019enseignant. Gardez le même matricule toute l\u2019année.</div>`);
+}
+function presQuestions(n) {
+  const its = itemsOf(n), steps = [...new Set(its.map((i) => i.step))];
+  return `<div class="box leaf"><b>Mode présentation.</b> Tous les instruments sont disponibles, rien n\u2019est noté ni enregistré, et aucune réponse n\u2019est affichée.</div>` + steps.map((st) => `<h3>${esc(st)}</h3><ol class="pres-q">${its.filter((i) => i.step === st).map((i) => `<li>${esc(i.q)}${i.unit ? ` <span class="small">(${esc(i.unit)})</span>` : ''}</li>`).join('')}</ol>`).join('');
 }
 const ctx = {
   get S() { return S; },
@@ -227,7 +235,7 @@ function renderAccueil(b) {
   <h3>Votre équipe</h3><div id="team-box"></div>
   <h3>Avant la première séance</h3><ol class="small"><li>Ouvrez l\u2019application avec Internet et attendez une dizaine de secondes.</li><li>Installez-la sur l\u2019écran d\u2019accueil (menu ☰ › Installer, ou menu du navigateur ; sur iPhone : Partager › Sur l\u2019écran d\u2019accueil).</li><li>Passez en mode avion et rouvrez-la : tout doit s\u2019afficher.</li><li>Faites tous vos travaux sur le même appareil et le même navigateur, et exportez votre dossier à la fin de chaque séance.</li></ol>
   <div class="box sky small"><b>Huit séquences, un seul dossier.</b> ${SEANCES.slice(1).map((x) => `S${x.n} ${esc(x.titre)} (${esc(x.duree)})`).join(' · ')}.</div>`;
-  renderTeam($('#team-box', b));
+  if (PRES) $('#team-box', b).innerHTML = '<p class="small">Mode présentation : pas de fiche d\u2019équipe. Quittez ce mode depuis le menu ☰.</p>'; else renderTeam($('#team-box', b));
 }
 function renderTeam(box) {
   const t = S.team || { nom: '', groupe: '', membres: [{ nom: '', mat: '' }, { nom: '', mat: '' }] };
@@ -283,15 +291,16 @@ function simPanel() {
   <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" data-o="stock" ${o.stock ? 'checked' : ''}> Stock de gasoil constitué avant chaque saison des pluies (fût de 600 L)</label>
   <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-o="fs65" ${o.fs65 ? 'checked' : ''}> Production réelle plus faible que prévu (fraction solaire mesurée d\u2019environ 65 %)</label>
   <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-o="crue" ${o.crue ? 'checked' : ''}> Crue en octobre, au niveau réglé avec l\u2019instrument Crue (site A)</label>
+  <label class="small" style="display:flex;gap:6px;align-items:center">Prix du gasoil <input type="number" data-o="prix" min="300" max="2000" step="5" value="${o.prix ?? hv('gasoil')}" style="width:6em;min-height:36px;border:1px solid #b9c3bd;border-radius:6px;padding:2px 6px"> FCFA/L <span class="small">(dossier : ${hv('gasoil')} [V])</span></label>
   <button class="btn" data-run style="margin-top:6px">▶ Simuler une année</button><div data-res></div>`;
-  const read = () => ({ site: d.querySelector('[data-o=site]').value, jours: +d.querySelector('[data-o=jours]').value, stock: d.querySelector('[data-o=stock]').checked, fs65: d.querySelector('[data-o=fs65]').checked, crue: d.querySelector('[data-o=crue]').checked });
+  const read = () => ({ site: d.querySelector('[data-o=site]').value, jours: +d.querySelector('[data-o=jours]').value, stock: d.querySelector('[data-o=stock]').checked, fs65: d.querySelector('[data-o=fs65]').checked, crue: d.querySelector('[data-o=crue]').checked, prix: Math.min(2000, Math.max(300, +d.querySelector('[data-o=prix]').value || hv('gasoil'))) });
   d.querySelector('[data-run]').addEventListener('click', () => {
     const p = read(); S.choices.sim = p;
     const r = simulateYear({ site: p.site, jours: p.jours, stockAvantPluies: p.stock, derate: p.fs65 ? DERATE_V5 : 1, crueH: p.crue ? (S.choices.crueH || 0) : 0 });
     const def = p.jours === 365 && !p.fs65 && !p.crue;
     if (def && p.site === 'B' && !p.stock) S.flags.simB = true;
     if (def && p.site === 'A' && !p.stock) S.flags.simA = true;
-    sim = r; persist(); addCarnet({ t: `Simulation d\u2019une année (site ${p.site}, ${p.jours} j${p.stock ? ', stock' : ''}${p.fs65 ? ', production réduite' : ''})`, v: `fraction solaire ${fr(r.fs * 100)} %, gasoil ${frn(r.L, 0)} L, couverture CSI ${fr(r.couv * 100)} %`, tag: 'M' });
+    r.prix = p.prix; sim = r; persist(); addCarnet({ t: `Simulation d\u2019une année (site ${p.site}, ${p.jours} j${p.stock ? ', stock' : ''}${p.fs65 ? ', production réduite' : ''})`, v: `fraction solaire ${fr(r.fs * 100)} %, gasoil ${frn(r.L, 0)} L, couverture CSI ${fr(r.couv * 100)} %`, tag: 'M' });
     renderPanel(); scene.showPV(p.site); scene.focus(p.site);
   });
   if (sim) d.querySelector('[data-res]').appendChild(simResult(sim));
@@ -299,7 +308,7 @@ function simPanel() {
 }
 function simResult(r) {
   const w = document.createElement('div');
-  w.innerHTML = `<div class="kpis" style="margin-top:8px"><div class="kpi"><small>Fraction solaire</small><b>${fr(r.fs * 100)} %</b></div><div class="kpi"><small>Gasoil</small><b>${frn(r.L, 0)} L</b></div><div class="kpi"><small>CO₂ de combustion</small><b>${fr(r.co2)} t</b></div><div class="kpi"><small>Couverture CSI</small><b>${fr(r.couv * 100)} %</b></div><div class="kpi"><small>Heures sans courant</small><b>${frn(r.coupureH, 0)} h</b></div></div>
+  w.innerHTML = `<div class="kpis" style="margin-top:8px"><div class="kpi"><small>Fraction solaire</small><b>${fr(r.fs * 100)} %</b><small>annoncée 85 % [H]</small></div><div class="kpi"><small>Gasoil</small><b>${frn(r.L, 0)} L</b></div><div class="kpi"><small>CO₂ de combustion</small><b>${fr(r.co2)} t</b></div><div class="kpi"><small>Couverture CSI</small><b>${fr(r.couv * 100)} %</b></div><div class="kpi"><small>Heures sans courant</small><b>${frn(r.coupureH, 0)} h</b></div><div class="kpi"><small>Gasoil acheté</small><b>${frn(r.L * (r.prix ?? hv('gasoil')), 0)} FCFA/an</b><small>à ${frn(r.prix ?? hv('gasoil'), 0)} FCFA/L</small></div></div>
   <canvas class="chart" width="600" height="220" aria-label="Couverture et fraction solaire par mois"></canvas>
   <table class="t small"><tr><th>Mois</th><th>Saison</th><th class="n">Fraction solaire</th><th class="n">Gasoil (L)</th><th class="n">Couverture CSI</th></tr>${r.mois.map((m) => `<tr><td>${m.mois}</td><td>${m.saison ? 'pluies' : 'sèche'}</td><td class="n">${fr(m.fs * 100, 0)} %</td><td class="n">${frn(m.L, 0)}</td><td class="n">${fr(m.couv * 100, 1)} %</td></tr>`).join('')}</table>
   ${r.evts.length ? `<div class="fb ko">${r.evts.map((e) => esc(e.txt)).join('<br>')}</div>` : '<div class="fb ok">Aucune coupure dans l\u2019année simulée.</div>'}`;
@@ -321,11 +330,12 @@ function drawChart(cv, r) {
 $('#menu-btn').addEventListener('click', () => {
   const q = localStorage.getItem(QKEY) || 'auto';
   modal(`<h2>Menu</h2><h3>Graphismes</h3><div class="row-in">${['auto', 'bas', 'moyen', 'haut'].map((k) => `<button class="btn ${q === k ? '' : 'ghost'}" data-q="${k}">${k === 'auto' ? 'Auto (' + scene.quality + ')' : k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div><p class="small">Auto choisit selon l\u2019appareil puis s\u2019adapte à la fluidité mesurée. Choisissez « Bas » sur un téléphone qui chauffe ou ralentit.</p>
-  <h3>Application</h3><div class="row-in"><button class="btn sec" id="inst" ${deferredInstall ? '' : 'disabled'}>Installer l\u2019application</button><a class="btn ghost" href="enseignant.html" style="text-decoration:none;display:inline-flex;align-items:center">Espace enseignant</a></div>
+  <h3>Application</h3><div class="row-in"><button class="btn sec" id="inst" ${deferredInstall ? '' : 'disabled'}>Installer l\u2019application</button><a class="btn ghost" href="enseignant.html" style="text-decoration:none;display:inline-flex;align-items:center">Espace enseignant</a><button class="btn ghost" id="pres">${PRES ? 'Quitter le mode présentation' : 'Mode présentation (vidéoprojection)'}</button></div><p class="small">Le mode présentation sert à illustrer le cours : tous les instruments, aucune note, aucune réponse, et le travail de l\u2019équipe enregistré sur cet appareil n\u2019est pas touché.</p>
   <p class="small">Sur iPhone : Safari › Partager › Sur l\u2019écran d\u2019accueil.</p>
   <h3>À propos</h3><p class="small">Ngolè 3D, version ${VERSION}. UE Développement durable et impact environnemental (30 h, 2 ECTS · 2 crédits INUBIL), Licence professionnelle Métiers des énergies renouvelables, INUBIL (Douala) et Université de Limoges, 2026-2027. Responsable : Dr-Ing. Emeric TCHAMDJIO NKOUETCHA. Cas pédagogique entièrement fictif ; les chiffres marqués [H] sont des hypothèses pédagogiques, ceux marqués [V] sont à vérifier. Fonctionne hors connexion ; aucune donnée ne quitte l\u2019appareil sans export volontaire.</p>
   <div class="acts"><button class="btn" data-close>Fermer</button></div>`, (m) => {
     m.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { localStorage.setItem(QKEY, b.dataset.q); scene.applyQuality(b.dataset.q === 'auto' ? guessTier() : b.dataset.q); scene.build(); applySceneState(false); closeModal(); toast('Graphismes : ' + scene.quality); }));
+    m.querySelector('#pres').addEventListener('click', () => { if (PRES) sessionStorage.removeItem('ngole-dd.pres'); else sessionStorage.setItem('ngole-dd.pres', '1'); location.reload(); });
     m.querySelector('#inst')?.addEventListener('click', async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; closeModal(); });
   });
 });
@@ -338,6 +348,6 @@ if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 
 // démarrage
 renderNav(); renderTabs(); renderHUD(); applySceneState(true); renderPanel();
-if (!S.team) setTimeout(() => toast('Bienvenue : lisez la lettre du maire et enregistrez votre équipe.'), 600);
+if (!S.team && !PRES) setTimeout(() => toast('Bienvenue : lisez la lettre du maire et enregistrez votre équipe.'), 600);
 // Crochets de test
-window.__ngole = { get S() { return S; }, set S(v) { S = v; }, go, scene, render: () => { renderNav(); renderPanel(); renderHUD(); }, pick: (e) => scene.emit('pick', e), persist };
+window.__ngole = { PRES, get S() { return S; }, set S(v) { S = v; }, go, scene, render: () => { renderNav(); renderPanel(); renderHUD(); }, pick: (e) => scene.emit('pick', e), persist };

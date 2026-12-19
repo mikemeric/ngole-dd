@@ -288,14 +288,15 @@ export function textScore(it, t) {
 }
 
 // rec = { tries: [raw…] } ou { text } pour un texte.
+export const REMED = 0.4; // bonne réponse retrouvée après les trois essais notés (essais guidés)
 export function itemScore(it, rec) {
   if (!rec) return { score: 0, done: false, tries: 0 };
   if (it.type === 'text') { const r = textScore(it, rec.text); return { score: r.f, done: !!rec.text, tries: rec.text ? 1 : 0, hits: r.hits }; }
   const tries = rec.tries || [];
-  for (let k = 0; k < tries.length && k < MAXTRIES; k++) { if (fraction(it, tries[k]) >= 1 - 1e-9) return { score: FACT[k], done: true, ok: true, tries: k + 1 }; }
+  for (let k = 0; k < tries.length; k++) { if (fraction(it, tries[k]) >= 1 - 1e-9) return { score: k < MAXTRIES ? FACT[k] : REMED, done: true, ok: true, remed: k >= MAXTRIES, tries: k + 1 }; }
   if (tries.length >= MAXTRIES || (it.type === 'auto' && tries.length)) {
-    const partial = ['multi', 'classify', 'pges', 'decision'].includes(it.type) ? fraction(it, tries[Math.min(tries.length, MAXTRIES) - 1]) * FACT[MAXTRIES - 1] : 0;
-    return { score: partial, done: true, ok: false, tries: tries.length };
+    const partial = ['multi', 'classify', 'pges', 'decision'].includes(it.type) ? fraction(it, tries[MAXTRIES - 1] ?? tries[tries.length - 1]) * FACT[MAXTRIES - 1] : 0;
+    return { score: partial, done: true, ok: false, open: !rec.reprise && it.type !== 'auto', tries: tries.length };
   }
   return { score: 0, done: false, tries: tries.length };
 }

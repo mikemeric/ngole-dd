@@ -38,14 +38,14 @@ main#main { flex: 1; display: flex; min-height: 0; }
 .labels3d { position: absolute; inset: 0; pointer-events: none; }
 .lab3d { font-size: 12px; font-weight: 700; color: #fff; background: rgba(14,37,31,.78); padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
 .lab-site { background: var(--lat); font-size: 13px; }
-.lab-water { background: rgba(67,139,202,.9); }
+.lab-water { background: #2b689f; }
 .lab-mes { background: var(--soleil); color: var(--encre); }
 .bubble { pointer-events: auto; min-width: 36px; min-height: 36px; border-radius: 50%; border: 2px solid #fff; background: var(--lat); color: #fff; font-size: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .bubble.met { background: var(--feuille); }
 #hud { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 #hud > * { pointer-events: auto; }
 .hud-grp { display: flex; gap: 4px; background: rgba(14,37,31,.86); padding: 4px; border-radius: 8px; flex-wrap: wrap; }
-.hud-btn { min-height: 40px; min-width: 40px; padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); background: var(--carte2); color: #fff; font-size: 14px; }
+.hud-btn { min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); background: var(--carte2); color: #fff; font-size: 14px; }
 .hud-btn.on { background: var(--soleil); color: var(--encre); border-color: var(--soleil); font-weight: 700; }
 #hud-read { position: absolute; left: 8px; bottom: 8px; max-width: min(520px, calc(100% - 16px)); background: rgba(246,246,242,.96); border-left: 5px solid var(--soleil); border-radius: 6px; padding: 8px 10px; font-size: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
 #hud-read:empty { display: none; }
@@ -100,7 +100,7 @@ textarea { width: 100%; min-height: 130px; border: 1px solid #b9c3bd; border-rad
 .fb.info { background: #e6eef6; color: #1d3a57; }
 .fb.reprise { background: #fdf0cf; color: #5a3d00; }
 .pill { font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: var(--sable); color: var(--gris); }
-.pill.ok { background: var(--feuille); color: #fff; } .pill.ko { background: var(--lat); color: #fff; }
+.pill.ok { background: #3f7a33; color: #fff; } .pill.ko { background: var(--lat); color: #fff; }
 table.t { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
 table.t th, table.t td { border-bottom: 1px solid #e4e8e2; padding: 5px 6px; text-align: left; vertical-align: top; }
 table.t th { background: var(--sable); font-weight: 700; }
@@ -116,6 +116,7 @@ table.t td.n { text-align: right; white-space: nowrap; }
 .kpi { background: #fff; border: 1px solid #d5dcd3; border-radius: 6px; padding: 6px 8px; }
 .kpi b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
 .kpi small { color: var(--gris); }
+.kpi b + small { display: block; font-size: 11px; }
 #modal { position: fixed; inset: 0; background: rgba(14,37,31,.72); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
 .modal-box { background: var(--clair); border-radius: 10px; max-width: 640px; width: 100%; max-height: 92dvh; overflow-y: auto; padding: 18px; border-top: 6px solid var(--soleil); }
 .modal-box .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; }
@@ -145,3 +146,11 @@ table.t td.n { text-align: right; white-space: nowrap; }
   .hud-btn { font-size: 13px; padding: 4px 8px; white-space: nowrap; }
 }
 @media print { #top, #stage, #panel-tabs { display: none !important; } aside#panel { width: 100%; border: 0; } }
+/* mode présentation (vidéoprojection) */
+body.pres #panel-body { font-size: 19px; }
+body.pres #panel-body h2 { font-size: 30px; }
+body.pres .hud-btn { font-size: 16px; min-height: 48px; }
+body.pres #team-chip { background: var(--soleil); color: var(--encre); font-weight: 700; }
+body.pres .labels3d div { font-size: 15px; }
+.pres-q li { margin: .3em 0; }
+:focus-visible { outline: 3px solid var(--soleil); outline-offset: 2px; }

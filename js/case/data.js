@@ -1,6 +1,6 @@
 // Données du cas Ngolè (dossier étudiant, corrigé enseignant, classeurs des séances 2 et 3).
 // Ne pas modifier en cours de semestre sans incrémenter CASE_VERSION : les notes sont recalculées à partir de ces valeurs.
-export const VERSION = '1.0.1';
+export const VERSION = '1.2.0';
 export const CASE_VERSION = 1;
 
 // Hypothèses du tableau 4 du dossier (statut entre crochets).

@@ -1,5 +1,5 @@
 // Service worker : met tout le simulateur en cache pour un usage hors ligne.
-const CACHE = 'ngole-dd-1.0.1-2d5cfdad';
+const CACHE = 'ngole-dd-1.2.0-6e6cc9b7';
 const FILES = [
  "./",
  "./css/app.css",
@@ -36,7 +36,7 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).then((resp) => {
-    if (resp.ok && new URL(e.request.url).origin === location.origin) { const cp = resp.clone(); caches.open(CACHE).then((c) => c.put(e.request, cp)); }
+    if (resp.ok && new URL(e.request.url).origin === location.origin) { const cp = resp.clone(); caches.has(CACHE).then((h) => h && caches.open(CACHE).then((c) => c.put(e.request, cp))); } // jamais recréer un cache supprimé par une version plus récente
     return resp;
   }).catch(() => caches.match('./index.html'))));
 });
