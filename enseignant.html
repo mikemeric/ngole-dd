@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e251f">
+<title>Ngolè 3D · Espace enseignant</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/app.css">
+<style>body{overflow:auto;background:var(--clair)} .wrap{max-width:1150px;margin:0 auto;padding:16px} header.tb{background:var(--foret);color:#fff;padding:12px 16px;border-bottom:3px solid var(--soleil);display:flex;gap:10px;align-items:center} header.tb b{font-family:var(--tf);font-size:20px} .ok{color:#23461a;font-weight:700} .ko{color:#8c3517;font-weight:700} td.n,th.n{text-align:right}</style>
+</head>
+<body>
+<header class="tb"><img src="icons/icon.svg" alt="" width="32"><b>Ngolè 3D · Espace enseignant</b><a href="index.html" style="margin-left:auto;color:#cfe3d6">Retour au simulateur</a></header>
+<div class="wrap">
+  <div id="lock" class="box sun" style="max-width:460px">
+    <h2>Code enseignant</h2><p class="small">Le code figure dans le guide enseignant. Il ne protège que l'accès à cette page : les notes sont recalculées à partir des fichiers des étudiants.</p>
+    <div class="row-in"><input id="pw" type="password" autocomplete="off" style="min-height:44px;border:1px solid #b9c3bd;border-radius:6px;padding:6px" aria-label="Code enseignant"><button class="btn" id="pwgo">Entrer</button></div><div id="pwmsg" class="small"></div>
+  </div>
+  <div id="space" class="hidden">
+    <h2>Dossiers des équipes</h2>
+    <p class="small">Importez les fichiers .json remis par les équipes (sélection multiple possible). Chaque note est <b>recalculée</b> à partir des réponses brutes ; un fichier modifié à la main, renommé ou issu d'une autre version du cas est signalé. Rien n'est envoyé sur Internet ; rien n'est conservé après fermeture de l'onglet.</p>
+    <div class="row-in"><label class="btn">Importer des fichiers .json<input type="file" id="files" accept=".json,application/json" multiple hidden></label><button class="btn sec" id="csv">Exporter le tableau (.csv)</button><button class="btn ghost" id="clear">Vider</button><button class="btn ghost" id="demo">Dossier de démonstration (réponses parfaites)</button></div>
+    <div id="tbl" style="overflow-x:auto;margin-top:12px"></div>
+    <h3>Variantes individuelles</h3><div id="vars" class="small"></div>
+    <h3>Rappels</h3><ul class="small"><li>La note automatique compte pour au plus 50 % de la note du TP en binôme ; le dossier collectif et l'épreuve individuelle sont corrigés sur les productions écrites et orales.</li><li>« À vérifier » : demandez à l'équipe d'ouvrir l'application devant vous et comparez son onglet Dossier au fichier.</li><li>Matricule de test pour vos essais : ENS-01.</li></ul>
+  </div>
+</div>
+<script type="module" src="js/teacher/teacher.js"></script>
+</body>
+</html>
