@@ -1,5 +1,5 @@
 // Service worker : met tout le simulateur en cache pour un usage hors ligne.
-const CACHE = 'ngole-dd-1.0.0-4f8511b2';
+const CACHE = 'ngole-dd-1.0.1-2d5cfdad';
 const FILES = [
  "./",
  "./css/app.css",

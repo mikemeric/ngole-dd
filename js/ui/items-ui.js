@@ -43,6 +43,7 @@ export function renderItem(it, ctx) {
   if (rec?.tries?.length && it.type !== 'text') {
     const f = fraction(it, last);
     if (sc.done && sc.ok) h += `<div class="fb ok">Juste${sc.tries > 1 ? ` au ${sc.tries}e essai (${Math.round(FACT[sc.tries - 1] * 100)} %)` : ''}.${it.sol ? ' ' + esc(it.sol) : ''}</div>`;
+    else if (sc.done && it.s === 3) h += `<div class="fb reprise"><b>Trois essais utilisés.</b> Reprenez cette mesure sur vos plans papier : elle sera corrigée avec l\u2019enseignant après la remise de la fiche de TP.</div>`;
     else if (sc.done) h += `<div class="fb reprise"><b>Valeur de reprise</b> pour continuer le cas : ${esc(solText(it) || 'voir le corrigé en séance')}.${it.sol ? ' ' + esc(it.sol) : ''}</div>`;
     else h += `<div class="fb ko">${it.type === 'decision' ? esc(decisionScore(last).msg) : f > 0 && f < 1 ? `Partiellement juste (${Math.round(f * 100)} %).` : 'Pas encore.'} Il vous reste ${left} essai${left > 1 ? 's' : ''}.</div>`;
     if (it.grave) { const g = it.grave[last]; if (g !== undefined) h += `<div class="fb ko"><b>Erreur grave</b> (−0,5 point) : ${esc(g)}</div>`; }

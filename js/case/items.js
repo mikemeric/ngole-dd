@@ -73,7 +73,7 @@ add(
 );
 
 // ============ SÉQUENCE 3 · Lire le terrain (complète le TP papier)
-const cote = (id, q, v) => num(id, 3, q, v, { unit: 'm', tol: { abs: 0.2 }, w: 0.5, step: 'Cotes et pentes', help: 'Instrument « Altitude » : touchez le point sur le terrain.' });
+const cote = (id, q, v) => num(id, 3, q, v, { unit: 'm', tol: { abs: 0.3 }, w: 0.5, step: 'Cotes et pentes', help: 'Instrument « Altitude » : touchez le point sur le terrain (sur le plan papier : cote lue ou interpolée entre deux courbes).' });
 add(
   cote('s3_zA', 'Altitude du centre du site A', 2.0), cote('s3_zB', 'Altitude du centre du site B', 11.8), cote('s3_zC', 'Altitude du coffret', 7.8), cote('s3_zM', 'Altitude du pied du manguier (repère de crue de 2019)', 2.0),
   num('s3_pente', 3, 'Pente moyenne du coffret au site A', 3.9, { unit: '%', tol: { abs: 0.4 }, step: 'Cotes et pentes', help: 'p = Δz / D × 100. Instrument « Pente ».' }),
